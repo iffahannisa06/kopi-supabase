@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator, Alert, FlatList, Platform,
+  ActivityIndicator, Alert, FlatList, Image, Platform,
   Pressable, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { supabase } from "../lib/supabase";
+import { Redirect } from "expo-router";
+import { useAuth } from "../lib/AuthContext";
 
 type Kopi = { id: number; nama: string; asal_daerah: string; harga: number };
 
@@ -31,7 +33,7 @@ export default function Index() {
   const [asal, setAsal] = useState("");
   const [harga, setHarga] = useState("");
   const [editId, setEditId] = useState<number | null>(null);
-
+  const {user, loading: authLoading, logout } = useAuth();
   // READ
   const muat = useCallback(async () => {
     setMemuat(true);
@@ -43,6 +45,9 @@ export default function Index() {
   }, []);
 
   useEffect(() => { muat(); }, [muat]);
+
+  if (authLoading) return <ActivityIndicator style={{ flex: 1 }} />;
+  if (!user) return <Redirect href="/login" />;
 
   const kosongkanForm = () => {
     setNama(""); setAsal(""); setHarga(""); setEditId(null);
@@ -81,6 +86,16 @@ export default function Index() {
 
   const form = (
     <View style={s.form}>
+      <View style={s.pengguna}>
+  {user.avatar && <Image source={{ uri: user.avatar }} style={s.avatar} />}
+  <View style={{ flex: 1 }}>
+    <Text style={s.nama}>{user.name}</Text>
+    <Text style={s.asal}>{user.email}</Text>
+  </View>
+  <Pressable style={[s.tombol, s.merah]} onPress={logout}>
+    <Text style={s.teksTombol}>Keluar</Text>
+  </Pressable>
+</View>
       <Text style={s.judul}>☕ Katalog Kopi Aceh</Text>
       {pesan !== "" && <Text style={s.pesan}>{pesan}</Text>}
       <TextInput style={s.input} placeholder="Nama kopi" value={nama}
@@ -153,4 +168,6 @@ const s = StyleSheet.create({
   },
   nama: { fontSize: 18, fontWeight: "bold", color: "#4a2c17" },
   asal: { color: "#6b5646", marginBottom: 4 },
+  pengguna: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 },
+  avatar: { width: 44, height: 44, borderRadius: 22 },
 });
